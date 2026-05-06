@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Faction {
+  ALLIANCE
+  HORDE
+}
+
+enum WowClass {
+  DEATH_KNIGHT
+  DEMON_HUNTER
+  DRUID
+  EVOKER
+  HUNTER
+  MAGE
+  MONK
+  PALADIN
+  PRIEST
+  ROGUE
+  SHAMAN
+  WARLOCK
+  WARRIOR
+}
+
+enum CrawlStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model Character {
+  id          String   @id @default(cuid())
+  name        String
+  realm       String
+  faction     Faction
+  class       WowClass
+  level       Int
+  lastSeenAt  DateTime
+  createdAt   DateTime @default(now())
+
+  achievements CharacterAchievement[]
+
+  @@unique([name, realm])
+}
+
+model Achievement {
+  id          Int    @id  // Blizzard's achievement ID
+  name        String
+  category    String
+  points      Int
+  description String
+
+  characterAchievements CharacterAchievement[]
+}
+
+model CharacterAchievement {
+  characterId   String
+  achievementId Int
+  completedAt   DateTime
+
+  character   Character   @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, achievementId])
+}
+
+model CrawlRun {
+  id                  String      @id @default(cuid())
+  region              String
+  startedAt           DateTime    @default(now())
+  finishedAt          DateTime?
+  charactersProcessed Int         @default(0)
+  errors              Int         @default(0)
+  status              CrawlStatus @default(PENDING)
+}
